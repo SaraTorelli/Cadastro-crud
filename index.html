@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRUD Usuários | Dashboard</title>
+
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+
+    <!-- ========== CSS ========== -->
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --sidebar-bg: #111318;
+            --sidebar-hover: #1c1f27;
+            --sidebar-active: #059669;
+            --bg: #f4f2ef;
+            --card: #ffffff;
+            --text: #1a1a1a;
+            --text-muted: #737373;
+            --primary: #059669;
+            --primary-hover: #047857;
+            --primary-light: #d1fae5;
+            --danger: #dc2626;
+            --danger-hover: #b91c1c;
+            --danger-light: #fee2e2;
+            --warning: #d97706;
+            --border: #e5e5e5;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+            --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+            --radius: 12px;
+            --radius-sm: 8px;
+            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .app-layout { display: flex; min-height: 100vh; }
+
+        /* ---------- Sidebar ---------- */
+        .sidebar {
+            width: 260px; background: var(--sidebar-bg); color: #fff;
+            display: flex; flex-direction: column;
+            position: fixed; top: 0; left: 0; bottom: 0; z-index: 100;
+            transition: transform var(--transition);
+        }
+        .sidebar-logo { padding: 28px 24px 20px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .sidebar-logo h2 { font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; color: #fff; letter-spacing: -0.5px; }
+        .sidebar-logo h2 span { color: var(--sidebar-active); }
+        .sidebar-nav { flex: 1; padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; }
+        .sidebar-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: rgba(255,255,255,0.3); padding: 16px 12px 8px; font-weight: 500; }
+        .sidebar-item {
+            display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+            border-radius: var(--radius-sm); cursor: pointer; font-size: 14px; font-weight: 400;
+            color: rgba(255,255,255,0.6); transition: all var(--transition);
+            border: none; background: none; width: 100%; text-align: left;
+            position: relative; overflow: hidden;
+        }
+        .sidebar-item::before {
+            content: ''; position: absolute; left: 0; top: 50%;
+            transform: translateY(-50%) scaleY(0); width: 3px; height: 60%;
+            background: var(--sidebar-active); border-radius: 0 4px 4px 0;
+            transition: transform var(--transition);
+        }
+        .sidebar-item:hover { background: var(--sidebar-hover); color: rgba(255,255,255,0.9); }
+        .sidebar-item:hover::before { transform: translateY(-50%) scaleY(1); }
+        .sidebar-item.active { background: rgba(5,150,105,0.12); color: var(--sidebar-active); font-weight: 500; }
+        .sidebar-item.active::before { transform: translateY(-50%) scaleY(1); }
+        .sidebar-item i { width: 20px; text-align: center; font-size: 15px; }
+        .sidebar-footer { padding: 16px 20px; border-top: 1px solid rgba(255,255,255,0.08); font-size: 11px; color: rgba(255,255,255,0.25); }
+
+        .main-area { flex: 1; margin-left: 260px; min-height: 100vh; }
+        .main-content { padding: 32px 40px; max-width: 1200px; }
+
+        .mobile-header {
+            display: none; position: fixed; top: 0; left: 0; right: 0;
+            height: 60px; background: var(--sidebar-bg); z-index: 90;
+            align-items: center; padding: 0 16px; justify-content: space-between;
+        }
+        .mobile-header button { background: none; border: none; color: #fff; font-size: 20px; cursor: pointer; }
+        .mobile-header h2 { font-family: 'Space Grotesk', sans-serif; font-size: 16px; color: #fff; font-weight: 700; }
+        .mobile-header h2 span { color: var(--sidebar-active); }
+        .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99; }
+
+        .page-title { margin-bottom: 28px; text-align: center; }
+        .page-title h1 { font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; color: var(--text); letter-spacing: -0.5px; }
+        .page-title p { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+
+        /* ---------- Cards de estatísticas ---------- */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 32px; }
+        .stat-card {
+            background: var(--card); border-radius: var(--radius); padding: 24px;
+            box-shadow: var(--shadow-sm); border: 1px solid var(--border);
+            display: flex; align-items: center; gap: 16px;
+            transition: all var(--transition); cursor: default;
+        }
+        .stat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+        .stat-icon { width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+        .stat-icon.green { background: var(--primary-light); color: var(--primary); }
+        .stat-icon.amber { background: #fef3c7; color: var(--warning); }
+        .stat-icon.red { background: var(--danger-light); color: var(--danger); }
+        .stat-icon.blue { background: #dbeafe; color: #2563eb; }
+        .stat-info h3 { font-size: 24px; font-weight: 700; font-family: 'Space Grotesk', sans-serif; }
+        .stat-info p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+        /* ---------- Card de formulário CENTRALIZADO ---------- */
+        .form-card {
+            background: var(--card); border-radius: var(--radius);
+            padding: 40px 36px; box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border);
+            max-width: 520px; margin: 0 auto;
+        }
+        .form-card h2 {
+            font-family: 'Space Grotesk', sans-serif; font-size: 22px;
+            font-weight: 700; margin-bottom: 28px; padding-bottom: 16px;
+            border-bottom: 2px solid var(--border); text-align: center;
+        }
+
+        /* Campo único centrado */
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
+        .form-group input {
+            width: 100%; padding: 11px 14px; border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm); font-size: 14px;
+            font-family: 'DM Sans', sans-serif; color: var(--text);
+            background: #fff; transition: all var(--transition); outline: none;
+        }
+        .form-group input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(5,150,105,0.12); }
+        .form-group input::placeholder { color: #b0b0b0; }
+
+        /* Senha com olhinho */
+        .senha-input-wrapper { position: relative; }
+        .senha-input-wrapper input { padding-right: 44px; }
+        .btn-olho {
+            position: absolute; right: 1px; top: 1px; bottom: 1px; width: 42px;
+            border: none; background: transparent; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--text-muted); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+            transition: color var(--transition);
+        }
+        .btn-olho:hover { color: var(--primary); }
+
+        /* Erros */
+        .form-group .erro { font-size: 12px; color: var(--danger); margin-top: 4px; display: none; }
+        .form-group.com-erro input { border-color: var(--danger); }
+        .form-group.com-erro .erro { display: block; }
+
+        /* Indicador de senhas iguais */
+        .form-group.com-acerto input { border-color: var(--primary); }
+        .form-group .acerto { font-size: 12px; color: var(--primary); margin-top: 4px; display: none; }
+        .form-group.com-acerto .acerto { display: block; }
+
+        /* Upload de avatar centrado */
+        .avatar-upload-area {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 12px; padding: 24px; border: 2px dashed var(--border);
+            border-radius: var(--radius); cursor: pointer; transition: all var(--transition);
+            margin-bottom: 24px;
+        }
+        .avatar-upload-area:hover { border-color: var(--primary); background: rgba(5,150,105,0.03); }
+        .avatar-preview {
+            width: 100px; height: 100px; border-radius: 50%; object-fit: cover;
+            border: 3px solid var(--border); transition: all var(--transition);
+        }
+        .avatar-preview:hover { transform: scale(1.08); border-color: var(--primary); box-shadow: 0 4px 20px rgba(5,150,105,0.25); }
+        .avatar-preview-placeholder {
+            width: 100px; height: 100px; border-radius: 50%; background: var(--bg);
+            border: 2px dashed var(--border); display: flex; align-items: center;
+            justify-content: center; font-size: 32px; color: #c0c0c0; transition: all var(--transition);
+        }
+        .avatar-upload-area:hover .avatar-preview-placeholder { border-color: var(--primary); color: var(--primary); transform: scale(1.08); }
+        .avatar-upload-text { font-size: 13px; color: var(--text-muted); text-align: center; }
+        .avatar-upload-text strong { color: var(--primary); }
+
+        /* Botões */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 11px 24px; border-radius: var(--radius-sm); font-size: 14px;
+            font-weight: 500; font-family: 'DM Sans', sans-serif; cursor: pointer;
+            border: none; transition: all var(--transition); outline: none;
+        }
+        .btn:focus-visible { box-shadow: 0 0 0 3px rgba(5,150,105,0.3); }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(5,150,105,0.3); }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-danger:hover { background: var(--danger-hover); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(220,38,38,0.3); }
+        .btn-outline { background: transparent; color: var(--text-muted); border: 1.5px solid var(--border); }
+        .btn-outline:hover { border-color: var(--text); color: var(--text); transform: translateY(-2px); }
+        .btn-sm { padding: 7px 14px; font-size: 13px; }
+        .btn-full { width: 100%; }
+
+        /* Barra de busca */
+        .search-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+        .search-input-wrapper { flex: 1; min-width: 200px; position: relative; }
+        .search-input-wrapper i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #b0b0b0; font-size: 14px; }
+        .search-input-wrapper input {
+            width: 100%; padding: 11px 14px 11px 40px; border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm); font-size: 14px; font-family: 'DM Sans', sans-serif;
+            color: var(--text); background: var(--card); transition: all var(--transition); outline: none;
+        }
+        .search-input-wrapper input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(5,150,105,0.12); }
+
+        /* Tabela */
+        .table-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow-sm); border: 1px solid var(--border); overflow: hidden; }
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        thead th { text-align: left; padding: 14px 18px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); background: #fafaf8; border-bottom: 1.5px solid var(--border); }
+        tbody tr { transition: background var(--transition); border-bottom: 1px solid var(--border); }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover { background: rgba(5,150,105,0.03); }
+        tbody td { padding: 14px 18px; font-size: 14px; vertical-align: middle; }
+        .table-avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border); transition: all var(--transition); }
+        .table-avatar:hover { transform: scale(1.25); border-color: var(--primary); box-shadow: 0 4px 16px rgba(5,150,105,0.3); }
+        .table-avatar-placeholder { width: 38px; height: 38px; border-radius: 50%; background: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--text-muted); transition: all var(--transition); }
+        .table-avatar-placeholder:hover { transform: scale(1.25); border: 2px solid var(--primary); color: var(--primary); }
+        .table-actions { display: flex; gap: 8px; }
+        .table-actions button { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border); background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 13px; transition: all var(--transition); }
+        .table-actions .btn-editar:hover { background: var(--primary-light); border-color: var(--primary); color: var(--primary); transform: translateY(-2px); }
+        .table-actions .btn-deletar:hover { background: var(--danger-light); border-color: var(--danger); color: var(--danger); transform: translateY(-2px); }
+        .empty-state { padding: 60px 20px; text-align: center; color: var(--text-muted); }
+        .empty-state i { font-size: 48px; margin-bottom: 16px; opacity: 0.3; }
+        .empty-state h3 { font-size: 16px; margin-bottom: 6px; color: var(--text); }
+        .empty-state p { font-size: 13px; }
+
+        /* Modal */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; animation: fadeIn 0.2s ease; }
+        .modal-box { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow-lg); max-width: 520px; width: 100%; max-height: 90vh; overflow-y: auto; animation: slideUp 0.3s ease; }
+        .modal-header { padding: 24px 28px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+        .modal-header h2 { font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; }
+        .modal-close { width: 32px; height: 32px; border-radius: 8px; border: none; background: var(--bg); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--text-muted); transition: all var(--transition); }
+        .modal-close:hover { background: var(--danger-light); color: var(--danger); }
+        .modal-body { padding: 24px 28px; }
+        .modal-footer { padding: 16px 28px 24px; display: flex; justify-content: flex-end; gap: 12px; }
+        .delete-warning { display: flex; align-items: flex-start; gap: 14px; padding: 16px; background: var(--danger-light); border-radius: var(--radius-sm); margin-bottom: 8px; }
+        .delete-warning i { font-size: 20px; color: var(--danger); margin-top: 2px; }
+        .delete-warning p { font-size: 14px; color: var(--text); line-height: 1.5; }
+        .delete-warning p strong { color: var(--danger); }
+
+        /* Toast */
+        .toast-container { position: fixed; top: 20px; right: 20px; z-index: 300; display: flex; flex-direction: column; gap: 8px; }
+        .toast { padding: 14px 20px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 10px; animation: slideInRight 0.3s ease; min-width: 280px; }
+        .toast.success { background: var(--primary); color: #fff; }
+        .toast.danger { background: var(--danger); color: #fff; }
+
+        /* Últimos cadastros */
+        .recent-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow-sm); border: 1px solid var(--border); overflow: hidden; }
+        .recent-header { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+        .recent-header h3 { font-size: 15px; font-weight: 600; }
+        .recent-list { list-style: none; }
+        .recent-item { display: flex; align-items: center; gap: 14px; padding: 14px 22px; border-bottom: 1px solid var(--border); transition: background var(--transition); }
+        .recent-item:last-child { border-bottom: none; }
+        .recent-item:hover { background: rgba(5,150,105,0.03); }
+        .recent-item-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border); transition: all var(--transition); }
+        .recent-item-avatar:hover { transform: scale(1.2); border-color: var(--primary); box-shadow: 0 4px 16px rgba(5,150,105,0.25); }
+        .recent-item-avatar-placeholder { width: 40px; height: 40px; border-radius: 50%; background: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--text-muted); flex-shrink: 0; transition: all var(--transition); }
+        .recent-item-avatar-placeholder:hover { transform: scale(1.2); border: 2px solid var(--primary); color: var(--primary); }
+        .recent-item-info { flex: 1; }
+        .recent-item-info h4 { font-size: 14px; font-weight: 500; }
+        .recent-item-info p { font-size: 12px; color: var(--text-muted); }
+        .recent-item-date { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+
+        /* Animações */
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideInRight { from { opacity: 0; transform: translateX(60px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes slideInPage { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        .page-animate { animation: slideInPage 0.35s ease; }
+
+        /* Responsivo */
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.aberta { transform: translateX(0); }
+            .sidebar-overlay.visivel { display: block; }
+            .mobile-header { display: flex; }
+            .main-area { margin-left: 0; padding-top: 60px; }
+            .main-content { padding: 20px 16px; }
+            .form-card { padding: 28px 20px; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .page-title h1 { font-size: 22px; }
+            thead th, tbody td { padding: 10px 12px; font-size: 13px; }
+            .search-bar { flex-direction: column; }
+            .search-input-wrapper { min-width: 100%; }
+            .modal-box { margin: 10px; }
+            .modal-body { padding: 20px; }
+            .modal-header, .modal-footer { padding-left: 20px; padding-right: 20px; }
+            .col-hide-mobile { display: none; }
+        }
+        @media (max-width: 480px) {
+            .table-actions { flex-direction: column; gap: 4px; }
+            .table-actions button { width: 100%; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="root"></div>
+
+    <!-- ========== JAVASCRIPT / REACT ========== -->
+    <script type="text/babel">
+        const { useState, useEffect, useContext, createContext, useRef } = React;
+        const AppContext = createContext();
+
+        function gerarDadosIniciais() {
+            return [
+                { id: '1', nome: 'Ana Carolina Mendes', email: 'ana.mendes@gmail.com', cpf: '123.456.789-00', dataNascimento: '1995-03-15', avatar: 'https://picsum.photos/seed/ana42/200/200.jpg', criadoEm: '10/01/2025' },
+                { id: '2', nome: 'Rafael Oliveira', email: 'rafael.oliveira@hotmail.com', cpf: '987.654.321-00', dataNascimento: '1988-07-22', avatar: 'https://picsum.photos/seed/rafael88/200/200.jpg', criadoEm: '12/01/2025' },
+                { id: '3', nome: 'Juliana Ferreira', email: 'ju.ferreira@gmail.com', cpf: '456.789.123-00', dataNascimento: '1992-11-08', avatar: 'https://picsum.photos/seed/ju92/200/200.jpg', criadoEm: '15/01/2025' },
+                { id: '4', nome: 'Carlos Eduardo Santos', email: 'carlos.santos@hotmail.com', cpf: '321.654.987-00', dataNascimento: '1990-01-30', avatar: 'https://picsum.photos/seed/carlos90/200/200.jpg', criadoEm: '18/01/2025' },
+                { id: '5', nome: 'Fernanda Costa', email: 'fe.costa@gmail.com', cpf: '654.987.321-00', dataNascimento: '1997-09-12', avatar: '', criadoEm: '20/01/2025' }
+            ];
+        }
+
+        function AppProvider({ children }) {
+            const [usuarios, setUsuarios] = useState(() => {
+                try {
+                    const s = localStorage.getItem('crud_usuarios');
+                    if (s) { const p = JSON.parse(s); if (Array.isArray(p) && p.length > 0) return p; }
+                } catch (e) {}
+                return gerarDadosIniciais();
+            });
+            const [pagina, setPagina] = useState('dashboard');
+            const [toast, setToast] = useState(null);
+            const [sidebarAberta, setSidebarAberta] = useState(false);
+
+            useEffect(() => { localStorage.setItem('crud_usuarios', JSON.stringify(usuarios)); }, [usuarios]);
+
+            function cadastrarUsuario(dados) {
+                const novo = { ...dados, id: Date.now().toString(), criadoEm: new Date().toLocaleDateString('pt-BR') };
+                setUsuarios(prev => [...prev, novo]);
+                mostrarToast('Usuário cadastrado com sucesso!', 'success');
+                setPagina('listagem');
+            }
+            function atualizarUsuario(id, dados) {
+                setUsuarios(prev => prev.map(u => (u.id === id ? { ...u, ...dados } : u)));
+                mostrarToast('Usuário atualizado com sucesso!', 'success');
+            }
+            function deletarUsuario(id) {
+                setUsuarios(prev => prev.filter(u => u.id !== id));
+                mostrarToast('Usuário removido com sucesso!', 'danger');
+            }
+            function mostrarToast(mensagem, tipo) { setToast({ mensagem, tipo }); setTimeout(() => setToast(null), 3000); }
+            function trocarPagina(pag) { setPagina(pag); setSidebarAberta(false); }
+            function toggleSidebar() { setSidebarAberta(prev => !prev); }
+            function fecharSidebar() { setSidebarAberta(false); }
+
+            return (
+                <AppContext.Provider value={{ usuarios, pagina, toast, sidebarAberta, trocarPagina, cadastrarUsuario, atualizarUsuario, deletarUsuario, toggleSidebar, fecharSidebar }}>
+                    {children}
+                </AppContext.Provider>
+            );
+        }
+
+        function Toast() {
+            const { toast } = useContext(AppContext);
+            if (!toast) return null;
+            return (
+                <div className="toast-container">
+                    <div className={`toast ${toast.tipo}`}>
+                        <i className={`fa-solid ${toast.tipo === 'success' ? 'fa-circle-check' : 'fa-circle-xmark'}`}></i>
+                        {toast.mensagem}
+                    </div>
+                </div>
+            );
+        }
+
+        function Sidebar() {
+            const { pagina, trocarPagina, sidebarAberta, fecharSidebar } = useContext(AppContext);
+            return (
+                <>
+                    <div className={sidebarAberta ? 'sidebar-overlay visivel' : 'sidebar-overlay'} onClick={fecharSidebar}></div>
+                    <aside className={sidebarAberta ? 'sidebar aberta' : 'sidebar'} role="navigation" aria-label="Menu principal">
+                        <div className="sidebar-logo"><h2><span>CRUD</span> Usuários</h2></div>
+                        <nav className="sidebar-nav">
+                            <span className="sidebar-label">Menu</span>
+                            <button className={`sidebar-item ${pagina === 'dashboard' ? 'active' : ''}`} onClick={() => trocarPagina('dashboard')}><i className="fa-solid fa-chart-pie"></i> Dashboard</button>
+                            <button className={`sidebar-item ${pagina === 'cadastro' ? 'active' : ''}`} onClick={() => trocarPagina('cadastro')}><i className="fa-solid fa-user-plus"></i> Cadastro</button>
+                            <button className={`sidebar-item ${pagina === 'listagem' ? 'active' : ''}`} onClick={() => trocarPagina('listagem')}><i className="fa-solid fa-users"></i> Listagem</button>
+                        </nav>
+                        <div className="sidebar-footer">CRUD React + WordPress REST API</div>
+                    </aside>
+                </>
+            );
+        }
+
+        function MobileHeader() {
+            const { toggleSidebar } = useContext(AppContext);
+            return (
+                <header className="mobile-header">
+                    <button onClick={toggleSidebar} aria-label="Abrir menu"><i className="fa-solid fa-bars"></i></button>
+                    <h2><span>CRUD</span> Usuários</h2>
+                    <div style={{ width: 20 }}></div>
+                </header>
+            );
+        }
+
+        function Dashboard() {
+            const { usuarios, trocarPagina } = useContext(AppContext);
+            const mesAtual = new Date().toLocaleDateString('pt-BR', { month: '2-digit', year: '2-digit' });
+            const cadastrosMes = usuarios.filter(u => u.criadoEm && u.criadoEm.includes(mesAtual)).length;
+            const ultimos = [...usuarios].reverse().slice(0, 5);
+            return (
+                <div className="page-animate">
+                    <div className="page-title"><h1>Dashboard</h1><p>Visão geral dos usuários cadastrados</p></div>
+                    <div className="stats-grid">
+                        <div className="stat-card"><div className="stat-icon green"><i className="fa-solid fa-users"></i></div><div className="stat-info"><h3>{usuarios.length}</h3><p>Total de Usuários</p></div></div>
+                        <div className="stat-card"><div className="stat-icon amber"><i className="fa-solid fa-user-plus"></i></div><div className="stat-info"><h3>{cadastrosMes}</h3><p>Cadastros no Mês</p></div></div>
+                        <div className="stat-card"><div className="stat-icon blue"><i className="fa-solid fa-image"></i></div><div className="stat-info"><h3>{usuarios.filter(u => u.avatar).length}</h3><p>Com Avatar</p></div></div>
+                        <div className="stat-card"><div className="stat-icon red"><i className="fa-solid fa-image"></i></div><div className="stat-info"><h3>{usuarios.filter(u => !u.avatar).length}</h3><p>Sem Avatar</p></div></div>
+                    </div>
+                    <div className="recent-card">
+                        <div className="recent-header"><h3>Últimos Cadastros</h3><button className="btn btn-outline btn-sm" onClick={() => trocarPagina('listagem')}>Ver Todos</button></div>
+                        {ultimos.length === 0 ? (
+                            <div className="empty-state"><i className="fa-solid fa-inbox"></i><h3>Nenhum usuário cadastrado</h3><p>Comece cadastrando o primeiro usuário</p></div>
+                        ) : (
+                            <ul className="recent-list">{ultimos.map(u => (
+                                <li key={u.id} className="recent-item">
+                                    {u.avatar ? <img src={u.avatar} alt={`Foto de ${u.nome}`} className="recent-item-avatar" /> : <div className="recent-item-avatar-placeholder"><i className="fa-solid fa-user"></i></div>}
+                                    <div className="recent-item-info"><h4>{u.nome}</h4><p>{u.email}</p></div>
+                                    <span className="recent-item-date">{u.criadoEm}</span>
+                                </li>
+                            ))}</ul>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        function AvatarUpload({ valor, aoMudar }) {
+            const inputRef = useRef(null);
+            function handleClick() { inputRef.current.click(); }
+            function handleChange(e) {
+                const arq = e.target.files[0];
+                if (!arq) return;
+                if (!arq.type.startsWith('image/')) { alert('Selecione uma imagem válida.'); return; }
+                const leitor = new FileReader();
+                leitor.onload = ev => aoMudar(ev.target.result);
+                leitor.readAsDataURL(arq);
+            }
+            return (
+                <div className="avatar-upload-area" onClick={handleClick}>
+                    <input ref={inputRef} type="file" accept="image/*" onChange={handleChange} style={{ display: 'none' }} aria-label="Selecionar foto de perfil" />
+                    {valor ? <img src={valor} alt="Preview do avatar" className="avatar-preview" /> : <div className="avatar-preview-placeholder"><i className="fa-solid fa-camera"></i></div>}
+                    <p className="avatar-upload-text"><strong>Clique para enviar</strong> uma foto de perfil</p>
+                    <p className="avatar-upload-text" style={{ fontSize: 11, opacity: 0.6 }}>PNG, JPG até 2MB</p>
+                </div>
+            );
+        }
+
+        // Máscara do CPF - só números, formatado
+        function mascaraCPF(valor) {
+            const nums = valor.replace(/\D/g, '').slice(0, 11);
+            if (nums.length <= 3) return nums;
+            if (nums.length <= 6) return nums.slice(0, 3) + '.' + nums.slice(3);
+            if (nums.length <= 9) return nums.slice(0, 3) + '.' + nums.slice(3, 6) + '.' + nums.slice(6);
+            return nums.slice(0, 3) + '.' + nums.slice(3, 6) + '.' + nums.slice(6, 9) + '-' + nums.slice(9);
+        }
+
+        // Validação real do CPF com dígitos verificadores
+        function validarCPF(cpf) {
+            const nums = cpf.replace(/\D/g, '');
+            if (nums.length !== 11) return false;
+            if (/^(\d)\1{10}$/.test(nums)) return false;
+            let soma = 0;
+            for (let i = 0; i < 9; i++) soma += parseInt(nums[i]) * (10 - i);
+            let resto = (soma * 10) % 11;
+            if (resto === 10) resto = 0;
+            if (resto !== parseInt(nums[9])) return false;
+            soma = 0;
+            for (let i = 0; i < 10; i++) soma += parseInt(nums[i]) * (11 - i);
+            resto = (soma * 10) % 11;
+            if (resto === 10) resto = 0;
+            if (resto !== parseInt(nums[10])) return false;
+            return true;
+        }
+
+        /*
+         * Validação rigorosa de email
+         * Exige: letras/números antes do @, domínio válido, TLD de 2 a 10 letras
+         * Rejeita: espaços, @ no começo/fim, domínios sem ponto, TLD de 1 letra
+         * Exemplos aceitos: teste@gmail.com, joao.silva@hotmail.com, ana_123@outlook.com.br
+         * Exemplos rejeitados: teste@, @gmail.com, teste, teste@com, a@b.c, teste @gmail.com
+         */
+        function validarEmail(email) {
+            const regex = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,10}$/;
+            if (!regex.test(email)) return false;
+
+            // Pega a parte depois do @ e verifica se tem pelo menos um ponto
+            const partes = email.split('@');
+            if (partes.length !== 2) return false;
+
+            const dominio = partes[1];
+            // Domínio precisa ter pelo menos um ponto e algo depois do último ponto
+            const pontosDoDominio = dominio.split('.');
+            if (pontosDoDominio.length < 2) return false;
+
+            // O TLD (última parte) precisa ter pelo menos 2 caracteres
+            const tld = pontosDoDominio[pontosDoDominio.length - 1];
+            if (tld.length < 2) return false;
+
+            // Nenhuma parte do domínio pode ser vazia
+            for (const parte of pontosDoDominio) {
+                if (parte.length === 0) return false;
+            }
+
+            return true;
+        }
+
+        // Valida data de nascimento
+        function validarDataNascimento(dataISO) {
+            if (!dataISO) return false;
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(dataISO)) return false;
+            const data = new Date(dataISO + 'T00:00:00');
+            const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+            if (data > hoje) return false;
+            let idade = hoje.getFullYear() - data.getFullYear();
+            const m = hoje.getMonth() - data.getMonth();
+            if (m < 0 || (m === 0 && hoje.getDate() < data.getDate())) idade--;
+            return idade >= 1;
+        }
+
+        // Bloqueia teclas não numéricas no CPF
+        function bloquearNaoNumerosCPF(ev) {
+            const permitidos = ['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight'];
+            if (permitidos.includes(ev.key) || ev.ctrlKey || ev.metaKey) return;
+            if (!/^\d$/.test(ev.key)) ev.preventDefault();
+        }
+
+        /*
+         * Campo de senha com olhinho
+         * Recebe estado de erro e de acerto (senhas conferem)
+         */
+        function CampoSenha({ id, label, placeholder, valor, aoMudar, erro, acerto, dica }) {
+            const [visivel, setVisivel] = useState(false);
+            // Determina qual classe visual aplicar
+            let classe = 'form-group';
+            if (erro) classe += ' com-erro';
+            else if (acerto) classe += ' com-acerto';
+
+            return (
+                <div className={classe}>
+                    <label htmlFor={id}>
+                        {label}
+                        {dica && <span style={{ fontWeight: 300, fontSize: 11 }}> {dica}</span>}
+                    </label>
+                    <div className="senha-input-wrapper">
+                        <input
+                            id={id}
+                            type={visivel ? 'text' : 'password'}
+                            placeholder={placeholder}
+                            value={valor}
+                            onChange={e => aoMudar(e.target.value)}
+                            autoComplete={visivel ? 'off' : 'new-password'}
+                        />
+                        <button
+                            type="button"
+                            className="btn-olho"
+                            onClick={() => setVisivel(!visivel)}
+                            aria-label={visivel ? 'Ocultar senha' : 'Mostrar senha'}
+                            title={visivel ? 'Ocultar senha' : 'Mostrar senha'}
+                        >
+                            <i className={`fa-solid ${visivel ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                        </button>
+                    </div>
+                    <span className="erro">{erro}</span>
+                    <span className="acerto">{acerto}</span>
+                </div>
+            );
+        }
+
+        /*
+         * Formulário - todos os campos em coluna única e centralizados
+         */
+        function FormularioUsuario({ dadosIniciais, aoSalvar, botaoTexto }) {
+            const [form, setForm] = useState({
+                nome: dadosIniciais?.nome || '',
+                email: dadosIniciais?.email || '',
+                senha: dadosIniciais?.senha || '',
+                confirmarSenha: dadosIniciais?.confirmarSenha || '',
+                cpf: dadosIniciais?.cpf || '',
+                dataNascimento: dadosIniciais?.dataNascimento || '',
+                avatar: dadosIniciais?.avatar || ''
+            });
+            const [erros, setErros] = useState({});
+
+            function mudarCampo(campo, valor) {
+                setForm(prev => ({ ...prev, [campo]: valor }));
+                if (erros[campo]) setErros(prev => ({ ...prev, [campo]: '' }));
+            }
+
+            /*
+             * Validação completa ao submeter
+             */
+            function validar() {
+                const e = {};
+
+                if (!form.nome.trim()) e.nome = 'Nome é obrigatório';
+                else if (form.nome.trim().length < 3) e.nome = 'Nome deve ter pelo menos 3 caracteres';
+
+                if (!form.email.trim()) e.email = 'Email é obrigatório';
+                else if (!validarEmail(form.email.trim())) e.email = 'Email inválido';
+
+                const editando = !!dadosIniciais;
+                if (!editando || form.senha) {
+                    if (!form.senha) e.senha = 'Senha é obrigatória';
+                    else if (form.senha.length < 6) e.senha = 'Mínimo 6 caracteres';
+                    if (!form.confirmarSenha) e.confirmarSenha = 'Confirme a senha';
+                    else if (form.senha !== form.confirmarSenha) e.confirmarSenha = 'As senhas não são iguais';
+                }
+
+                if (!form.cpf.trim()) e.cpf = 'CPF é obrigatório';
+                else if (form.cpf.replace(/\D/g, '').length !== 11) e.cpf = 'CPF deve ter 11 números';
+                else if (!validarCPF(form.cpf)) e.cpf = 'CPF inválido';
+
+                if (!form.dataNascimento) e.dataNascimento = 'Data é obrigatória';
+                else if (!validarDataNascimento(form.dataNascimento)) e.dataNascimento = 'Data inválida ou futura';
+
+                setErros(e);
+                return Object.keys(e).length === 0;
+            }
+
+            function handleSubmit(ev) {
+                ev.preventDefault();
+                if (!validar()) return;
+                const dados = {
+                    nome: form.nome.trim(),
+                    email: form.email.trim(),
+                    cpf: form.cpf,
+                    dataNascimento: form.dataNascimento,
+                    avatar: form.avatar
+                };
+                if (form.senha) dados.senha = form.senha;
+                aoSalvar(dados);
+            }
+
+            /*
+             * Validação em tempo real do "Confirmar Senha"
+             * Assim que o usuário digita, já mostra se bate ou não
+             */
+            function estadoConfirmarSenha() {
+                // Se não digitou nada ainda, não mostra nada
+                if (!form.confirmarSenha) return { erro: null, acerto: null };
+                // Se a senha principal não foi preenchida
+                if (!form.senha) return { erro: null, acerto: null };
+                // Se são diferentes
+                if (form.senha !== form.confirmarSenha) return { erro: 'As senhas não são iguais', acerto: null };
+                // Se são iguais
+                return { erro: null, acerto: 'As senhas conferem' };
+            }
+
+            const confirmacao = estadoConfirmarSenha();
+
+            // Verifica estado do email em tempo real (só mostra erro se já tiver digitado algo)
+            function estadoEmail() {
+                if (!form.email.trim()) return null;
+                if (!validarEmail(form.email.trim())) return 'Email inválido';
+                return null;
+            }
+
+            const emailErroTempoReal = estadoEmail();
+
+            return (
+                <form onSubmit={handleSubmit} noValidate>
+                    {/* Avatar no topo, centralizado */}
+                    <AvatarUpload valor={form.avatar} aoMudar={img => mudarCampo('avatar', img)} />
+
+                    {/* Nome - campo cheio centrado */}
+                    <div className={`form-group ${erros.nome ? 'com-erro' : ''}`}>
+                        <label htmlFor="nome">Nome Completo</label>
+                        <input id="nome" type="text" placeholder="Digite seu nome completo" value={form.nome} onChange={e => mudarCampo('nome', e.target.value)} maxLength={120} />
+                        <span className="erro">{erros.nome}</span>
+                    </div>
+
+                    {/* Email - validação em tempo real */}
+                    <div className={`form-group ${(erros.email || emailErroTempoReal) ? 'com-erro' : ''}`}>
+                        <label htmlFor="email">Email</label>
+                        <input id="email" type="email" placeholder="exemplo@gmail.com" value={form.email} onChange={e => mudarCampo('email', e.target.value)} maxLength={100} />
+                        <span className="erro">{erros.email || emailErroTempoReal}</span>
+                    </div>
+
+                    {/* Senha com olhinho */}
+                    <CampoSenha
+                        id="senha" label="Senha" placeholder="Mínimo 6 caracteres"
+                        valor={form.senha} aoMudar={v => mudarCampo('senha', v)}
+                        erro={erros.senha} dica={dadosIniciais ? '(deixe vazio para manter)' : null}
+                    />
+
+                    {/* Confirmar Senha com olhinho + validação em tempo real */}
+                    <CampoSenha
+                        id="confirmarSenha" label="Confirmar Senha" placeholder="Repita a senha"
+                        valor={form.confirmarSenha} aoMudar={v => mudarCampo('confirmarSenha', v)}
+                        erro={erros.confirmarSenha || confirmacao.erro}
+                        acerto={confirmacao.acerto}
+                    />
+
+                    {/* CPF - só números */}
+                    <div className={`form-group ${erros.cpf ? 'com-erro' : ''}`}>
+                        <label htmlFor="cpf">CPF</label>
+                        <input id="cpf" type="text" placeholder="000.000.000-00" value={form.cpf} onChange={e => mudarCampo('cpf', mascaraCPF(e.target.value))} onKeyDown={bloquearNaoNumerosCPF} maxLength={14} inputMode="numeric" />
+                        <span className="erro">{erros.cpf}</span>
+                    </div>
+
+                    {/* Data de nascimento */}
+                    <div className={`form-group ${erros.dataNascimento ? 'com-erro' : ''}`}>
+                        <label htmlFor="dataNascimento">Data de Nascimento</label>
+                        <input id="dataNascimento" type="date" value={form.dataNascimento} onChange={e => mudarCampo('dataNascimento', e.target.value)} max={new Date().toISOString().split('T')[0]} />
+                        <span className="erro">{erros.dataNascimento}</span>
+                    </div>
+
+                    <button type="submit" className="btn btn-primary btn-full" style={{ marginTop: 8 }}>
+                        {botaoTexto || 'CADASTRAR'}
+                    </button>
+                </form>
+            );
+        }
+
+        function Cadastro() {
+            const { cadastrarUsuario } = useContext(AppContext);
+            return (
+                <div className="page-animate">
+                    <div className="page-title"><h1>Tela de Cadastro</h1><p>Preencha os dados abaixo para cadastrar um novo usuário</p></div>
+                    <div className="form-card">
+                        <h2>Novo Usuário</h2>
+                        <FormularioUsuario aoSalvar={cadastrarUsuario} botaoTexto="CADASTRAR" />
+                    </div>
+                </div>
+            );
+        }
+
+        function EditarModal({ usuario, onFechar }) {
+            const { atualizarUsuario } = useContext(AppContext);
+            function salvar(dados) { atualizarUsuario(usuario.id, dados); onFechar(); }
+            function fechar(e) { if (e.target === e.currentTarget) onFechar(); }
+            return (
+                <div className="modal-overlay" onClick={fechar}>
+                    <div className="modal-box" role="dialog" aria-label="Editar usuário">
+                        <div className="modal-header"><h2>Editar Usuário</h2><button className="modal-close" onClick={onFechar} aria-label="Fechar"><i className="fa-solid fa-xmark"></i></button></div>
+                        <div className="modal-body"><FormularioUsuario dadosIniciais={usuario} aoSalvar={salvar} botaoTexto="ATUALIZAR" /></div>
+                    </div>
+                </div>
+            );
+        }
+
+        function DeletarModal({ usuario, onFechar }) {
+            const { deletarUsuario } = useContext(AppContext);
+            function confirmar() { deletarUsuario(usuario.id); onFechar(); }
+            function fechar(e) { if (e.target === e.currentTarget) onFechar(); }
+            return (
+                <div className="modal-overlay" onClick={fechar}>
+                    <div className="modal-box" role="dialog" aria-label="Confirmar exclusão">
+                        <div className="modal-header"><h2>Confirmar Exclusão</h2><button className="modal-close" onClick={onFechar} aria-label="Fechar"><i className="fa-solid fa-xmark"></i></button></div>
+                        <div className="modal-body"><div className="delete-warning"><i className="fa-solid fa-triangle-exclamation"></i><p>Tem certeza que deseja excluir o usuário <strong>{usuario.nome}</strong>? Esta ação não pode ser desfeita.</p></div></div>
+                        <div className="modal-footer"><button className="btn btn-outline" onClick={onFechar}>Cancelar</button><button className="btn btn-danger" onClick={confirmar}><i className="fa-solid fa-trash"></i> Sim, Excluir</button></div>
+                    </div>
+                </div>
+            );
+        }
+
+        function Listagem() {
+            const { usuarios, trocarPagina } = useContext(AppContext);
+            const [busca, setBusca] = useState('');
+            const [editando, setEditando] = useState(null);
+            const [deletando, setDeletando] = useState(null);
+
+            const filtrados = usuarios.filter(u => {
+                const t = busca.toLowerCase();
+                return u.nome.toLowerCase().includes(t) || u.email.toLowerCase().includes(t) || u.cpf.includes(t);
+            });
+
+            function formatarDataBr(d) { if (!d) return '-'; const p = d.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+            function getIniciais(n) { return n.split(' ').map(p => p[0]).slice(0, 2).join('').toUpperCase(); }
+
+            return (
+                <div className="page-animate">
+                    <div className="page-title"><h1>Listagem de Usuários</h1><p>{usuarios.length} usuário{usuarios.length !== 1 ? 's' : ''} cadastrado{usuarios.length !== 1 ? 's' : ''}</p></div>
+                    <div className="search-bar">
+                        <div className="search-input-wrapper"><i className="fa-solid fa-magnifying-glass"></i><input type="text" placeholder="Buscar por nome, email ou CPF..." value={busca} onChange={e => setBusca(e.target.value)} aria-label="Buscar usuários" /></div>
+                        <button className="btn btn-primary" onClick={() => trocarPagina('cadastro')}><i className="fa-solid fa-plus"></i> Novo Cadastro</button>
+                    </div>
+                    <div className="table-card">
+                        {filtrados.length === 0 ? (
+                            <div className="empty-state"><i className="fa-solid fa-users-slash"></i><h3>{busca ? 'Nenhum resultado encontrado' : 'Nenhum usuário cadastrado'}</h3><p>{busca ? 'Tente buscar com outros termos' : 'Clique em "Novo Cadastro" para começar'}</p></div>
+                        ) : (
+                            <div className="table-wrapper">
+                                <table>
+                                    <thead><tr><th>Foto</th><th>Nome</th><th>Email</th><th className="col-hide-mobile">CPF</th><th className="col-hide-mobile">Nascimento</th><th>Ações</th></tr></thead>
+                                    <tbody>{filtrados.map(u => (
+                                        <tr key={u.id}>
+                                            <td>{u.avatar ? <img src={u.avatar} alt={`Foto de ${u.nome}`} className="table-avatar" /> : <div className="table-avatar-placeholder">{getIniciais(u.nome)}</div>}</td>
+                                            <td style={{ fontWeight: 500 }}>{u.nome}</td>
+                                            <td style={{ color: 'var(--text-muted)' }}>{u.email}</td>
+                                            <td className="col-hide-mobile">{u.cpf}</td>
+                                            <td className="col-hide-mobile">{formatarDataBr(u.dataNascimento)}</td>
+                                            <td><div className="table-actions"><button className="btn-editar" onClick={() => setEditando(u)} title="Editar"><i className="fa-solid fa-pen-to-square"></i></button><button className="btn-deletar" onClick={() => setDeletando(u)} title="Excluir"><i className="fa-solid fa-trash-can"></i></button></div></td>
+                                        </tr>
+                                    ))}</tbody>
+                                </table>
+                            </div>
+                        )}
+                    </div>
+                    {editando && <EditarModal usuario={editando} onFechar={() => setEditando(null)} />}
+                    {deletando && <DeletarModal usuario={deletando} onFechar={() => setDeletando(null)} />}
+                </div>
+            );
+        }
+
+        function App() {
+            const { pagina } = useContext(AppContext);
+            function renderizarPagina() {
+                switch (pagina) {
+                    case 'dashboard': return <Dashboard />;
+                    case 'cadastro': return <Cadastro />;
+                    case 'listagem': return <Listagem />;
+                    default: return <Dashboard />;
+                }
+            }
+            return (
+                <div className="app-layout">
+                    <Sidebar /><MobileHeader />
+                    <main className="main-area"><div className="main-content">{renderizarPagina()}</div></main>
+                    <Toast />
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<AppProvider><App /></AppProvider>);
+    </script>
+
+    <!--
+    ========================================================================
+    BACKEND WORDPRESS - Arquivo: backend/crud-wp-plugin.php
+    ========================================================================
+    <?php
+    if (!defined('ABSPATH')) exit;
+    class CRUD_Usuarios_Plugin {
+        public function __construct() {
+            add_action('init', array($this, 'registrar_post_type'));
+            add_action('acf/init', array($this, 'registrar_campos_acf'));
+            add_action('rest_api_init', array($this, 'registrar_endpoints_rest'));
+        }
+        public function registrar_post_type() {
+            register_post_type('usuario', array(
+                'labels' => array('name'=>'Usuários','singular_name'=>'Usuário','add_new'=>'Adicionar Novo','add_new_item'=>'Adicionar Novo Usuário','edit_item'=>'Editar Usuário','all_items'=>'Todos os Usuários'),
+                'public'=>false,'show_ui'=>true,'show_in_rest'=>true,'rest_base'=>'usuarios','menu_icon'=>'dashicons-groups','supports'=>array('title'),
+            ));
+        }
+        public function registrar_campos_acf() {
+            if (!function_exists('acf_add_local_field_group')) return;
+            acf_add_local_field_group(array(
+                'key'=>'grupo_campos_usuario','title'=>'Dados do Usuário',
+                'fields'=>array(
+                    array('key'=>'campo_email','label'=>'Email','name'=>'email','type'=>'email','required'=>1),
+                    array('key'=>'campo_senha','label'=>'Senha','name'=>'senha','type'=>'password','required'=>1),
+                    array('key'=>'campo_cpf','label'=>'CPF','name'=>'cpf','type'=>'text','required'=>1,'maxlength'=>14),
+                    array('key'=>'campo_data_nascimento','label'=>'Data de Nascimento','name'=>'data_nascimento','type'=>'date_picker','required'=>1,'display_format'=>'d/m/Y','return_format'=>'Y-m-d'),
+                    array('key'=>'campo_avatar','label'=>'Foto de Perfil','name'=>'avatar','type'=>'image','required'=>0,'return_format'=>'url'),
+                ),
+                'location'=>array(array(array('param'=>'post_type','operator'=>'==','value'=>'usuario'))),
+            ));
+        }
+        public function registrar_endpoints_rest() {
+            register_rest_route('crud/v1','/usuarios',array('methods'=>'GET','callback'=>array($this,'listar_usuarios'),'permission_callback'=>'__return_true'));
+            register_rest_route('crud/v1','/usuarios',array('methods'=>'POST','callback'=>array($this,'criar_usuario'),'permission_callback'=>'__return_true'));
+            register_rest_route('crud/v1','/usuarios/(?P<id>\d+)',array('methods'=>'PUT','callback'=>array($this,'atualizar_usuario'),'permission_callback'=>'__return_true'));
+            register_rest_route('crud/v1','/usuarios/(?P<id>\d+)',array('methods'=>'DELETE','callback'=>array($this,'deletar_usuario'),'permission_callback'=>'__return_true'));
+        }
+        public function listar_usuarios($r) {
+            $q=new WP_Query(array('post_type'=>'usuario','posts_per_page'=>-1,'post_status'=>'publish'));
+            $u=array();
+            foreach($q->posts as $p) $u[]=array('id'=>$p->ID,'nome'=>$p->post_title,'email'=>get_field('email',$p->ID),'cpf'=>get_field('cpf',$p->ID),'dataNascimento'=>get_field('data_nascimento',$p->ID),'avatar'=>get_field('avatar',$p->ID),'criadoEm'=>get_the_date('d/m/Y',$p->ID));
+            return rest_ensure_response($u);
+        }
+        public function criar_usuario($r) {
+            $p=$r->get_json_params();
+            if(empty($p['nome'])) return new WP_Error('nome_vazio','Nome obrigatório',array('status'=>400));
+            $id=wp_insert_post(array('post_title'=>sanitize_text_field($p['nome']),'post_type'=>'usuario','post_status'=>'publish'));
+            if(is_wp_error($id)) return new WP_Error('erro','Erro ao criar',array('status'=>500));
+            if(!empty($p['email'])) update_field('email',sanitize_email($p['email']),$id);
+            if(!empty($p['senha'])) update_field('senha',$p['senha'],$id);
+            if(!empty($p['cpf'])) update_field('cpf',sanitize_text_field($p['cpf']),$id);
+            if(!empty($p['dataNascimento'])) update_field('data_nascimento',$p['dataNascimento'],$id);
+            if(!empty($p['avatar'])) update_field('avatar',$p['avatar'],$id);
+            return rest_ensure_response(array('id'=>$id,'mensagem'=>'Criado com sucesso'),201);
+        }
+        public function atualizar_usuario($r) {
+            $id=$r['id']; $p=$r->get_json_params();
+            $post=get_post($id);
+            if(!$post||$post->post_type!=='usuario') return new WP_Error('nao_encontrado','Não encontrado',array('status'=>404));
+            if(!empty($p['nome'])) wp_update_post(array('ID'=>$id,'post_title'=>sanitize_text_field($p['nome'])));
+            $m=array('email'=>'email','senha'=>'senha','cpf'=>'cpf','dataNascimento'=>'data_nascimento','avatar'=>'avatar');
+            foreach($m as $k=>$a) if(isset($p[$k])&&$p[$k]!=='') update_field($a,sanitize_text_field($p[$k]),$id);
+            return rest_ensure_response(array('id'=>$id,'mensagem'=>'Atualizado'));
+        }
+        public function deletar_usuario($r) {
+            $id=$r['id']; $post=get_post($id);
+            if(!$post||$post->post_type!=='usuario') return new WP_Error('nao_encontrado','Não encontrado',array('status'=>404));
+            wp_delete_post($id,true);
+            return rest_ensure_response(array('id'=>$id,'mensagem'=>'Deletado'));
+        }
+    }
+    new CRUD_Usuarios_Plugin();
+
+    ========================================================================
+    Dockerfile
+    ========================================================================
+    FROM wordpress:6.4-apache
+    RUN apt-get update && apt-get install -y libpng-dev libjpeg-dev libzip-dev unzip && rm -rf /var/lib/apt/lists/*
+    RUN docker-php-ext-configure gd --with-jpeg && docker-php-ext-install gd zip
+    RUN curl -O https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar && chmod +x wp-cli.phar && mv wp-cli.phar /usr/local/bin/wp
+    COPY backend/crud-wp-plugin.php /var/www/html/wp-content/plugins/crud-usuarios/
+    RUN chown -R www-data:www-data /var/www/html/wp-content/plugins/crud-usuarios
+    EXPOSE 80
+
+    ========================================================================
+    docker-compose.yml
+    ========================================================================
+    version: '3.8'
+    services:
+      db:
+        image: mysql:8.0
+        environment:
+          MYSQL_ROOT_PASSWORD: root_secret
+          MYSQL_DATABASE: wordpress_crud
+          MYSQL_USER: wp_user
+          MYSQL_PASSWORD: wp_password
+        volumes:
+          - db_data:/var/lib/mysql
+        networks:
+          - crud_network
+      wordpress:
+        build: .
+        depends_on:
+          - db
+        environment:
+          WORDPRESS_DB_HOST: db:3306
+          WORDPRESS_DB_USER: wp_user
+          WORDPRESS_DB_PASSWORD: wp_password
+          WORDPRESS_DB_NAME: wordpress_crud
+        ports:
+          - "8080:80"
+        volumes:
+          - wp_data:/var/www/html
+        networks:
+          - crud_network
+      frontend:
+        image: nginx:alpine
+        ports:
+          - "3000:80"
+        volumes:
+          - ./index.html:/usr/share/nginx/html/index.html:ro
+        networks:
+          - crud_network
+        depends_on:
+          - wordpress
+    volumes:
+      db_data:
+      wp_data:
+    networks:
+      crud_network:
+        driver: bridge
+    ========================================================================
+    -->
+</body>
+</html>
